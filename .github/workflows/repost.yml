@@ -1,0 +1,29 @@
+name: wakust daily repost
+
+on:
+  schedule:
+    # 毎日 18:03 (日本時間) = 09:03 UTC
+    - cron: "3 9 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "送信せずに確認だけする"
+        type: boolean
+        default: false
+
+jobs:
+  repost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4
+      - name: Repost
+        env:
+          WAKUST_EMAIL: ${{ secrets.WAKUST_EMAIL }}
+          WAKUST_PASSWORD: ${{ secrets.WAKUST_PASSWORD }}
+          WAKUST_DEVICE_ID: ${{ secrets.WAKUST_DEVICE_ID }}
+        run: python wakust_repost.py ${{ inputs.dry_run && '--dry-run' || '' }}
