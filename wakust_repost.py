@@ -41,13 +41,26 @@ def log(*a):
 
 def login(email, password, device_id):
     s = requests.Session()
-    s.headers["User-Agent"] = UA
+    s.headers.update({
+        "User-Agent": UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ja,en-US;q=0.8,en;q=0.6",
+    })
     s.cookies.set("device_id_v2", device_id, domain="wakust.com", path="/")
-    r = s.get(BASE + "/login/", timeout=30)
-    r.raise_for_status()
-    m = re.search(r'name="login_csrf_token" value="([^"]+)"', r.text)
+    m = None
+    for attempt in range(3):
+        if attempt:
+            time.sleep(20)
+        r = s.get(BASE + "/login/", timeout=30)
+        m = re.search(r'name="login_csrf_token" value="([^"]+)"', r.text)
+        if m:
+            break
+        title = re.search(r"<title>(.*?)</title>", r.text, re.S)
+        log(f"ログインページ取得失敗 (試行{attempt + 1}/3): HTTP {r.status_code}, "
+            f"server={r.headers.get('server')}, title={title.group(1).strip()[:80] if title else None}, "
+            f"本文先頭={re.sub(chr(92) + 's+', ' ', r.text[:300])!r}")
     if not m:
-        raise SystemExit("ログインページの形式が変わっています (csrf token が見つからない)")
+        raise SystemExit("ログインページを取得できません（アクセス元がブロックされている可能性）")
     r = s.post(LOGIN_API, timeout=30, headers={
         "X-Requested-With": "XMLHttpRequest", "Referer": BASE + "/login/"},
         data={"login_email": email,
