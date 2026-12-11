@@ -18,6 +18,13 @@ jobs:
   repost:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # アカウント1: Secrets の WAKUST_EMAIL / WAKUST_PASSWORD / WAKUST_DEVICE_ID
+        # アカウント2: Secrets の WAKUST_EMAIL_2 / WAKUST_PASSWORD_2 / WAKUST_DEVICE_ID_2
+        account: ["", "_2"]
+    name: repost account${{ matrix.account == '' && '1' || matrix.account }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,7 +33,7 @@ jobs:
       - run: pip install requests beautifulsoup4
       - name: Repost
         env:
-          WAKUST_EMAIL: ${{ secrets.WAKUST_EMAIL }}
-          WAKUST_PASSWORD: ${{ secrets.WAKUST_PASSWORD }}
-          WAKUST_DEVICE_ID: ${{ secrets.WAKUST_DEVICE_ID }}
+          WAKUST_EMAIL: ${{ secrets[format('WAKUST_EMAIL{0}', matrix.account)] }}
+          WAKUST_PASSWORD: ${{ secrets[format('WAKUST_PASSWORD{0}', matrix.account)] }}
+          WAKUST_DEVICE_ID: ${{ secrets[format('WAKUST_DEVICE_ID{0}', matrix.account)] }}
         run: python wakust_repost.py ${{ inputs.dry_run && '--dry-run' || '' }}
